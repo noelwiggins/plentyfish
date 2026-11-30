@@ -50,13 +50,14 @@
   </div>
   <div class="card" style="grid-column: 1 / -1;">
     <div class="label">Sargassum Outlook — Caribbean Sea</div>
-    <div class="value" style="font-size:16px;">2026 is tracking as a major bloom year</div>
+    <div class="value" style="font-size:16px;">Past peak: the 2026 bloom is in seasonal decline</div>
     <div class="foot">
-      Per USF Optical Oceanography Lab's official monthly bulletin (Jun 30, 2026): the Caribbean Sea
-      is at record-high levels for the month, and beaching events have continued around the
-      Lesser Antilles and Florida's southeast coast. Expected to change only modestly through
-      the coming weeks, with beaching likely to continue or increase.
-      <a href="https://optics.marine.usf.edu/projects/SaWS.html" target="_blank" rel="noopener">Full official bulletin →</a>
+      Per USF Optical Oceanography Lab's official monthly bulletin (Oct 31, 2026): total sargassum
+      in every region continued to decline in October, more than halved in most regions, though
+      most regions still exceeded historical levels for the month. Amounts are expected to keep
+      decreasing until possibly the end of November or December. Some beaching around the
+      Caribbean will likely continue, at much lower severity than in previous months.
+      <a href="https://optics.marine.usf.edu/projects/SaWS/pdf/Sargassum_outlook_2026_bulletin10_USF.pdf" target="_blank" rel="noopener">Full official bulletin →</a>
     </div>
   </div>
 </div>
@@ -219,7 +220,7 @@ const sargassumLayer = L.tileLayer.wms(
 // same raw data, but genuinely transparent everywhere except where
 // sargassum is actually detected, with a hard cutoff (no partial wash).
 const SARG_BBOX_LIVE = [[16.5, -64.5], [20.5, -61.5]];
-const sargassumCurrentLayer = L.imageOverlay('/static/sargassum/current.png', SARG_BBOX_LIVE, {
+const sargassumCurrentLayer = L.imageOverlay('/sargassum/current.png', SARG_BBOX_LIVE, {
   opacity: 0.9,
   attribution: 'NOAA/AOML &amp; University of South Florida (Hu et al.)',
 });
@@ -238,15 +239,22 @@ let sargAnimIdx = 0;
 let sargImageOverlay = null;
 const SARG_BBOX = [[16.5, -64.5], [20.5, -61.5]]; // [[south, west], [north, east]]
 let sargManifest = null;
+let sargIdleLabel = '';
 
-fetch('/static/sargassum/manifest.json')
+fetch('/sargassum/manifest.json')
   .then(r => r.json())
-  .then(m => { sargManifest = m; });
+  .then(m => {
+    sargManifest = m;
+    const last = m.latest || m.weeks[m.weeks.length - 1].date;
+    const d = new Date(last + 'T00:00:00Z');
+    sargIdleLabel = 'Satellite data through ' + d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+    if (!sargAnimTimer) document.getElementById('sarg-anim-label').textContent = sargIdleLabel;
+  });
 
 function sargAnimStep() {
   if (!sargManifest) return;
   const week = sargManifest.weeks[sargAnimIdx];
-  const url = `/static/sargassum/week_${week.idx}.png`;
+  const url = `/sargassum/week_${week.idx}.png`;
   if (sargImageOverlay) map.removeLayer(sargImageOverlay);
   sargImageOverlay = L.imageOverlay(url, SARG_BBOX, { opacity: 0.9 }).addTo(map);
   const d = new Date(week.date + 'T00:00:00Z');
@@ -260,7 +268,7 @@ document.getElementById('sarg-anim-toggle').addEventListener('click', (e) => {
     sargAnimTimer = null;
     e.currentTarget.textContent = '▶ Play last 6 months (smoothed)';
     if (sargImageOverlay) { map.removeLayer(sargImageOverlay); sargImageOverlay = null; }
-    document.getElementById('sarg-anim-label').textContent = '';
+    document.getElementById('sarg-anim-label').textContent = sargIdleLabel;
   } else {
     sargAnimIdx = 0;
     const start = () => {

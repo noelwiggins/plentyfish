@@ -2,11 +2,11 @@ import os
 import re
 from datetime import datetime, timedelta
 
-from flask import Flask, render_template, jsonify
+from flask import Flask, render_template, jsonify, Response, send_from_directory, abort
 from sqlalchemy import create_engine, desc
 from sqlalchemy.orm import sessionmaker
 
-from models import Base, AnguillaRevenue, DiscoveredDomain, TrancoCheck, TopAiSite, NewsItem, AnguillaBusiness
+from models import Base, AnguillaRevenue, DiscoveredDomain, TrancoCheck, TopAiSite, NewsItem, AnguillaBusiness, SargassumFrame
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "sqlite:///plentyfish_dev.db")
 if DATABASE_URL.startswith("postgres://"):
@@ -1395,6 +1395,59 @@ def _archive_sort_key(item):
     import re
     m = re.match(r"^\d{3,4}", item["year"])
     return int(m.group()) if m else 9999  # undated items sort last
+
+
+# --- Sargassum overlays ------------------------------------------------------
+# Frames are rendered weekly by scripts/generate_sargassum.py (Railway cron) into
+# the sargassum_frames table. If the table is empty (fresh DB / cron hasn't run),
+# fall back to the static snapshot files committed in static/sargassum/.
+SARG_STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "sargassum")
+
+
+@app.route("/sargassum/manifest.json")
+def sargassum_manifest():
+    session = Session()
+    rows = (session.query(SargassumFrame.idx, SargassumFrame.frame_date, SargassumFrame.updated_at, SargassumFrame.name)
+            .order_by(SargassumFrame.idx).all())
+    session.close()
+    weeks = [{"idx": r.idx, "date": r.frame_date.isoformat()} for r in rows if r.name.startswith("week_")]
+    if not weeks:
+        return send_from_directory(SARG_STATIC, "manifest.json")
+    cur = next((r for r in rows if r.name == "current"), None)
+    resp = jsonify({
+        "bbox": [16.5, -64.5, 20.5, -61.5],
+        "weeks": weeks,
+        "latest": cur.frame_date.isoformat() if cur else weeks[-1]["date"],
+        "generated_at": max(r.updated_at for r in rows).isoformat(),
+    })
+    resp.headers["Cache-Control"] = "public, max-age=900"
+    return resp
+
+
+@app.route("/sargassum/<name>.png")
+def sargassum_png(name):
+    if not re.fullmatch(r"current|week_\d{1,2}", name):
+        abort(404)
+    session = Session()
+    row = session.query(SargassumFrame).filter_by(name=name).first()
+    session.close()
+    if row is None:
+        return send_from_directory(SARG_STATIC, name + ".png")
+    resp = Response(row.png, mimetype="image/png")
+    resp.headers["Cache-Control"] = "public, max-age=900"
+    resp.headers["ETag"] = f'"{name}-{int(row.updated_at.timestamp())}"'
+    return resp
+
+
+@app.route("/admin/run-sargassum")
+def admin_run_sargassum():
+    """Manually trigger the sargassum render. Protected by ADMIN_TOKEN."""
+    from flask import request
+    if not ADMIN_TOKEN or request.args.get("token") != ADMIN_TOKEN:
+        return jsonify({"error": "unauthorized"}), 403
+    from scripts.generate_sargassum import run as sarg_run
+    sarg_run()
+    return jsonify({"status": "done"})
 
 
 @app.route("/map")

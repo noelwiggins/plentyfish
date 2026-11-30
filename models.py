@@ -16,7 +16,7 @@ reliability is very different:
 from datetime import datetime
 from sqlalchemy import (
     Column, Integer, BigInteger, String, Float, Date, DateTime, Boolean,
-    Text, UniqueConstraint
+    Text, UniqueConstraint, LargeBinary
 )
 from sqlalchemy.orm import declarative_base
 
@@ -139,6 +139,24 @@ class NewsItem(Base):
     __table_args__ = (
         UniqueConstraint("link", name="uq_news_link"),
     )
+
+
+class SargassumFrame(Base):
+    """
+    Rendered sargassum overlay image (transparent PNG) built from NOAA/AOML's
+    7-day AFAI product by scripts/generate_sargassum.py (weekly Railway cron).
+    name is "current" or "week_<idx>"; frame_date is the satellite-composite
+    date the image depicts. The web service serves these from the DB and falls
+    back to the static snapshot files if the table is empty.
+    """
+    __tablename__ = "sargassum_frames"
+
+    id = Column(Integer, primary_key=True)
+    name = Column(String(32), nullable=False, unique=True)
+    idx = Column(Integer, nullable=True)
+    frame_date = Column(Date, nullable=False)
+    png = Column(LargeBinary, nullable=False)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow)
 
 
 class AnguillaBusiness(Base):
