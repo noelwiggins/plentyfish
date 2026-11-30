@@ -8,9 +8,10 @@ durable record that survives even if the conversation transcript isn't re-read c
 Last updated: 2026-11-30
 
 ## In progress / known incomplete
-- **Sargassum overlays are stale.** static/sargassum/current.png and week_0-25.png (manifest) are a one-off snapshot ending 2026-07-26; NOAA/AOML AFAI_7D is live through 2026-11-29 (ERDDAP griddap, variable `AFAI`, WMS layer `noaa_aoml_atlantic_oceanwatch_AFAI_7D:AFAI`). The generator script was never committed to scripts/. TODO: commit a generator + weekly cron (Railway) so current.png and the 26-week animation roll forward; the Sargassum Outlook card still cites the Jun 30 USF bulletin.
+*(Nothing currently incomplete as of 2026-11-30.)*
 
 ## Recently completed (2026-11-30)
+- Sargassum overlays now auto-refresh: scripts/generate_sargassum.py renders current + 26 weekly frames from live NOAA/AOML AFAI_7D (ERDDAP griddap) into the `sargassum_frames` table; Railway cron service `sargassum-cron` runs it Mondays 10:00 UTC; web serves /sargassum/*.png + manifest.json from DB, falling back to static/sargassum snapshot files. Map shows 'Satellite data through <date>'. Outlook card now cites USF's Oct 31, 2026 bulletin (update monthly: https://optics.marine.usf.edu/projects/SaWS.html, PDFs at /projects/SaWS/pdf/Sargassum_outlook_2026_bulletinNN_USF.pdf).
 - Fixed 'API error' on maps: Carto basemap tiles began requiring an API key (served watermarked 'API KEY REQUIRED' tiles). Light/Dark basemaps in templates/index.html and templates/map.html now use key-free Esri Gray Canvas (+ labels). Do not use basemaps.cartocdn.com again without a key.
 
 ## Recently completed (previous session)
