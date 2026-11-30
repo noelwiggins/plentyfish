@@ -5,12 +5,15 @@ This exists specifically because work has been lost/overlooked before when a ses
 mid-task (tool-call limits, an interruption, or a missed confirmation) — this file is the
 durable record that survives even if the conversation transcript isn't re-read carefully.
 
-Last updated: 2026-07-27
+Last updated: 2026-11-30
 
 ## In progress / known incomplete
-*(Nothing currently incomplete as of this update — full pass just completed and verified live.)*
+- **Sargassum overlays are stale.** static/sargassum/current.png and week_0-25.png (manifest) are a one-off snapshot ending 2026-07-26; NOAA/AOML AFAI_7D is live through 2026-11-29 (ERDDAP griddap, variable `AFAI`, WMS layer `noaa_aoml_atlantic_oceanwatch_AFAI_7D:AFAI`). The generator script was never committed to scripts/. TODO: commit a generator + weekly cron (Railway) so current.png and the 26-week animation roll forward; the Sargassum Outlook card still cites the Jun 30 USF bulletin.
 
-## Recently completed (this session)
+## Recently completed (2026-11-30)
+- Fixed 'API error' on maps: Carto basemap tiles began requiring an API key (served watermarked 'API KEY REQUIRED' tiles). Light/Dark basemaps in templates/index.html and templates/map.html now use key-free Esri Gray Canvas (+ labels). Do not use basemaps.cartocdn.com again without a key.
+
+## Recently completed (previous session)
 - Reader polish (desktop): image panel converted from single sticky-swap image to a real scrolling column of per-page images, bidirectionally scroll-synced with the text panel by scroll fraction; fixed search box scrolling off-screen by wrapping header+layout in a fixed-height flex shell so the outer page can't scroll; added Chrome-style orange find-on-page highlight colors + a scrollbar-adjacent minimap strip showing all match locations. Verified live on coleridge-1826.
 - Fixed reader bug: bottom text lines were hidden behind mobile browser chrome/gesture bar (safe-area-inset-bottom padding added)
 - LOC crawl (~700-800 of 1,143 non-newspaper results): confirmed diminishing returns past ~1920 (encyclopedia volumes, phone books, incidental matches) -- switched to spot-checking specific titles per Noel's direction rather than continuing chronologically
